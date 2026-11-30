@@ -1,6 +1,7 @@
 import Foundation
 import AVFoundation
 import Combine
+import Accelerate
 
 /// One oscillator voice of the tone player.
 private final class ToneVoice {
@@ -45,6 +46,11 @@ final class AudioEngine: ObservableObject {
     /// latest buffer carried no confident pitch. Consumed by the vocal
     /// trainer; updated once per capture buffer while listening.
     @Published var rawMidi: Double? = nil
+    /// Pitch classes (0...11) heard by the spectral chord detector
+    /// in the latest analysis window — the best-effort POLYPHONIC
+    /// path, for reading a full chord struck at once on a real
+    /// piano. Empty when the room is quiet.
+    @Published var detectedChordClasses: Set<Int> = []
 
     // MARK: Private state
 
@@ -53,6 +59,9 @@ final class AudioEngine: ObservableObject {
     private let toneState = ToneState()
     private var toneNode: AVAudioSourceNode?
     private var currentMaqam: Maqam = Maqam.all[0]
+    /// Rolling capture window for the spectral chord detector.
+    private var recentSamples: [Float] = []
+    private static var cachedFFTSetup: FFTSetup? = nil
 
     func setMaqam(_ maqam: Maqam) {
         currentMaqam = maqam
@@ -131,6 +140,18 @@ final class AudioEngine: ObservableObject {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             self.level = self.level * 0.6 + rms * 0.4
+            // Feed the chord detector's rolling window and refresh
+            // its reading while real sound is present.
+            self.recentSamples.append(contentsOf: samples)
+            if self.recentSamples.count > 16384 {
+                self.recentSamples.removeFirst(self.recentSamples.count - 16384)
+            }
+            if rms > 0.02, self.recentSamples.count >= 8192 {
+                self.detectedChordClasses = Self.detectChordClasses(
+                    samples: self.recentSamples, sampleRate: sampleRate)
+            } else if rms <= 0.008 {
+                self.detectedChordClasses = []
+            }
             if rms < 0.008 {
                 self.detectedFrequency = 0
                 self.detectedNoteName = "—"
@@ -219,6 +240,76 @@ final class AudioEngine: ObservableObject {
             shift = 0.5 * (alpha - gamma) / denominator
         }
         return sampleRate / (Double(bestLag) + shift)
+    }
+
+    /// Multi-pitch estimate for real-piano chords: an FFT magnitude
+    /// spectrum with one probe per semitone (MIDI 45...84) and
+    /// harmonic discounting, so an accepted note's overtones
+    /// (octave, twelfth, double octave) are not mistaken for
+    /// extra notes. Best-effort by nature — room echo and strong
+    /// harmonics can fool it — which is why the app keeps the
+    /// broken-chord path as the precise one.
+    static func detectChordClasses(samples: [Float], sampleRate: Double) -> Set<Int> {
+        let n = 16384
+        guard samples.count >= n else { return [] }
+        let log2n = vDSP_Length(14)
+        if cachedFFTSetup == nil {
+            cachedFFTSetup = vDSP_create_fftsetup(log2n, FFTRadix(kFFTRadix2))
+        }
+        guard let setup = cachedFFTSetup else { return [] }
+
+        let window = Array(samples.suffix(n))
+        var hann = [Float](repeating: 0, count: n)
+        vDSP_hann_window(&hann, vDSP_Length(n), Int32(vDSP_HANN_NORM))
+        var windowed = [Float](repeating: 0, count: n)
+        vDSP_vmul(window, 1, hann, 1, &windowed, 1, vDSP_Length(n))
+
+        var real = [Float](repeating: 0, count: n / 2)
+        var imag = [Float](repeating: 0, count: n / 2)
+        var magnitudes = [Float](repeating: 0, count: n / 2)
+        real.withUnsafeMutableBufferPointer { realPtr in
+            imag.withUnsafeMutableBufferPointer { imagPtr in
+                var split = DSPSplitComplex(realp: realPtr.baseAddress!,
+                                             imagp: imagPtr.baseAddress!)
+                windowed.withUnsafeBufferPointer { windowPtr in
+                    windowPtr.baseAddress!.withMemoryRebound(
+                        to: DSPComplex.self, capacity: n / 2) { complexPtr in
+                        vDSP_ctoz(complexPtr, 2, &split, 1, vDSP_Length(n / 2))
+                    }
+                }
+                vDSP_fft_zrip(setup, &split, 1, log2n, FFTDirection(FFT_FORWARD))
+                vDSP_zvmags(&split, 1, &magnitudes, 1, vDSP_Length(n / 2))
+            }
+        }
+
+        let binHz = sampleRate / Double(n)
+        func probe(_ midi: Int) -> Float {
+            let frequency = 440.0 * pow(2.0, Double(midi - 69) / 12.0)
+            let bin = Int((frequency / binHz).rounded())
+            guard bin >= 1, bin < n / 2 - 1 else { return 0 }
+            return max(magnitudes[bin - 1], magnitudes[bin], magnitudes[bin + 1])
+        }
+
+        var work: [Int: Float] = [:]
+        var maxMagnitude: Float = 0
+        for midi in 45...84 {
+            let value = probe(midi)
+            work[midi] = value
+            if value > maxMagnitude { maxMagnitude = value }
+        }
+        guard maxMagnitude > 0 else { return [] }
+
+        var accepted: Set<Int> = []
+        for midi in 45...84 {
+            guard let value = work[midi], value > maxMagnitude * 0.10 else { continue }
+            accepted.insert(midi % 12)
+            for (jump, factor) in [(12, Float(0.45)), (19, Float(0.25)), (24, Float(0.15))] {
+                if let harmonic = work[midi + jump] {
+                    work[midi + jump] = harmonic - value * factor
+                }
+            }
+        }
+        return accepted
     }
 
     // MARK: Tone player

@@ -1438,6 +1438,8 @@ struct ChordLessonView: View {
                 }
                 .buttonStyle(.bordered)
             }
+
+            ChordMicCheckView(notes: variants[variantIndex])
         }
     }
 }
@@ -2027,6 +2029,8 @@ struct ChordExplorerView: View {
                 }
                 .buttonStyle(.bordered)
             }
+
+            ChordMicCheckView(notes: notes)
         }
     }
 }
@@ -2085,6 +2089,106 @@ struct PianoListenView: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
+        }
+        .onDisappear {
+            if listening {
+                engine.stopListening()
+                listening = false
+            }
+        }
+    }
+}
+
+/// Chord check with the microphone: the tracker hears one note
+/// at a time, so the learner plays the chord BROKEN (arpeggio)
+/// on their real piano, in any order, and the app ticks off each
+/// chord note as it hears it until the chord is complete.
+struct ChordMicCheckView: View {
+    let notes: [Int]
+    @EnvironmentObject private var engine: AudioEngine
+    @State private var listening: Bool = false
+    @State private var heard: Set<Int> = []
+    @State private var lastHeard: Int? = nil
+    @State private var fullMode: Bool = false
+
+    private var targetClasses: Set<Int> { Set(notes.map { $0 % 12 }) }
+    private var done: Bool { !notes.isEmpty && targetClasses.isSubset(of: heard) }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Divider()
+            Text("اتأكد من الكورد على بيانوك الحقيقي")
+                .font(.subheadline)
+                .fontWeight(.bold)
+            Picker("الطريقة", selection: $fullMode) {
+                Text("مفكك — دقيق").tag(false)
+                Text("كورد كامل — تجريبي").tag(true)
+            }
+            .pickerStyle(.segmented)
+            Text(fullMode
+                 ? "اعزف الكورد كله في ضربة واحدة وسيبه يرن ثانيتين. القراءة الطيفية ممكن تتلخبط مع هارمونيكس النغمات وصدى الأوضة — لو لخبطت، ارجع للمفكك الدقيق."
+                 : "اعزف نغمات الكورد واحدة ورا التانية (مفكك) بأي ترتيب — هعلّم على كل نغمة أسمعها لحد ما الكورد يكمل.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+
+            HStack(spacing: 8) {
+                ForEach(notes, id: \.self) { note in
+                    Text(Maqam.absoluteNoteName(absoluteCents: note * 100))
+                        .font(.headline)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(heard.contains(note % 12)
+                                    ? Color.green.opacity(0.5) : Color.secondary.opacity(0.15))
+                        .cornerRadius(8)
+                }
+            }
+            .environment(\.layoutDirection, .leftToRight)
+
+            if done {
+                Text("برافو — الكورد كله اتسمع صح 🎉")
+                    .font(.headline)
+                    .foregroundColor(.green)
+            }
+
+            HStack {
+                Button {
+                    listening.toggle()
+                    lastHeard = nil
+                    if listening {
+                        engine.startListening()
+                    } else {
+                        engine.stopListening()
+                    }
+                } label: {
+                    Label(listening ? "وقف السماع" : (fullMode ? "شغّل المايك واعزف الكورد كامل" : "شغّل المايك واعزف الكورد مفكك"),
+                          systemImage: listening ? "mic.slash.fill" : "mic.fill")
+                }
+                .buttonStyle(.bordered)
+                .tint(listening ? .red : .accentColor)
+                if !heard.isEmpty {
+                    Button("من الأول") { heard = [] }
+                        .buttonStyle(.bordered)
+                }
+            }
+        }
+        .onChange(of: engine.rawMidi) { raw in
+            guard listening, !fullMode else { return }
+            guard let raw = raw else {
+                lastHeard = nil
+                return
+            }
+            let snapped = Int(raw.rounded())
+            let cents = (raw - Double(snapped)) * 100.0
+            guard abs(cents) <= 45, snapped != lastHeard else { return }
+            lastHeard = snapped
+            if targetClasses.contains(snapped % 12) {
+                heard.insert(snapped % 12)
+            }
+        }
+        .onChange(of: engine.detectedChordClasses) { classes in
+            guard listening, fullMode else { return }
+            heard.formUnion(classes.intersection(targetClasses))
         }
         .onDisappear {
             if listening {
