@@ -273,10 +273,32 @@ final class AudioEngine: ObservableObject {
     func playTone(frequency: Double, duration: Double = 0.55) {
         ensureToneEngineRunning()
         toneState.voices[0].frequency = frequency
+        toneState.voices[0].amplitude = 0.22
         toneState.voices[0].isOn = true
         let state = toneState
         DispatchQueue.global().asyncAfter(deadline: .now() + duration) {
             state.voices[0].isOn = false
+        }
+    }
+
+    /// Play a chord: up to four exact frequencies sounding together
+    /// (used by the piano lessons; the drone voices are reused, so
+    /// this must not run while the vocal trainer's drone is on —
+    /// the piano tab never starts the drone).
+    func playChord(frequencies: [Double], duration: Double = 1.4) {
+        ensureToneEngineRunning()
+        let count = min(frequencies.count, toneState.voices.count)
+        guard count > 0 else { return }
+        for index in 0..<count {
+            toneState.voices[index].frequency = frequencies[index]
+            toneState.voices[index].amplitude = 0.15
+            toneState.voices[index].isOn = true
+        }
+        let state = toneState
+        DispatchQueue.global().asyncAfter(deadline: .now() + duration) {
+            for index in 0..<count {
+                state.voices[index].isOn = false
+            }
         }
     }
 
@@ -305,6 +327,19 @@ final class AudioEngine: ObservableObject {
     func stopDrone() {
         for index in 1..<toneState.voices.count {
             toneState.voices[index].isOn = false
+        }
+    }
+
+    /// Play a sequence of MIDI notes one after another (piano
+    /// lessons: melodies, scale practice, arpeggios).
+    func playMidiSequence(_ midis: [Int], interval: Double = 0.5) {
+        Task { [weak self] in
+            guard let self = self else { return }
+            for midi in midis {
+                self.playTone(frequency: 440.0 * pow(2.0, Double(midi - 69) / 12.0),
+                              duration: min(0.6, interval + 0.12))
+                try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+            }
         }
     }
 
