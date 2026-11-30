@@ -330,6 +330,42 @@ final class AudioEngine: ObservableObject {
         }
     }
 
+    // MARK: Metronome (piano lessons)
+
+    private var metronomeTask: Task<Void, Never>?
+
+    /// A steady click for rhythm practice, rendered on the spare
+    /// fourth voice with an accent every fourth beat. The piano
+    /// tab never runs the vocal drone, so the voice is free there.
+    func startMetronome(bpm: Double) {
+        stopMetronome()
+        ensureToneEngineRunning()
+        metronomeTask = Task { [weak self] in
+            var beat = 0
+            while !Task.isCancelled {
+                guard let self = self else { return }
+                let voice = self.toneState.voices[3]
+                voice.frequency = beat % 4 == 0 ? 1900.0 : 1400.0
+                voice.amplitude = 0.16
+                voice.isOn = true
+                let state = self.toneState
+                DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
+                    state.voices[3].isOn = false
+                }
+                beat += 1
+                try? await Task.sleep(nanoseconds: UInt64(60.0 / bpm * 1_000_000_000))
+            }
+        }
+    }
+
+    func stopMetronome() {
+        metronomeTask?.cancel()
+        metronomeTask = nil
+        if toneState.voices.count > 3 {
+            toneState.voices[3].isOn = false
+        }
+    }
+
     /// Play a sequence of MIDI notes one after another (piano
     /// lessons: melodies, scale practice, arpeggios).
     func playMidiSequence(_ midis: [Int], interval: Double = 0.5) {

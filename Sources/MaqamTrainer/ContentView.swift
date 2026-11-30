@@ -267,6 +267,11 @@ enum PianoLessonKind {
     case scaleVsChordDemo
     case intervalDemo
     case majorMinorDemo
+    case staffRead(notes: [Int])
+    case staffQuiz
+    case scaleExplorer
+    case metronome
+    case earNotes
 }
 
 struct PianoLesson: Identifiable {
@@ -875,6 +880,238 @@ extension PianoCurriculum {
                     """,
                     kind: .info),
             ]),
+        PianoStage(
+            id: "p7", title: "المرحلة ٧: قراءة النوتة الموسيقية",
+            subtitle: "المدرّج، والمفاتيح، وقيم النغمات — تقرأ المزيكا بعينك",
+            lessons: [
+                PianoLesson(
+                    id: "p7-1", title: "المدرّج ومفتاح صول",
+                    body: """
+                    النوتة بتتكتب على «مدرّج»: ٥ خطوط أفقية، وكل ما النغمة طلعت على المدرّج بقت أحدّ. الخطوط والمسافات بينها أماكن للنغمات بالترتيب.
+
+                    المدرّج اللي هتقراه هنا عليه «مفتاح صول» (Treble) وهو مفتاح اليد اليمين والأصوات الحادة. خطوطه من تحت لفوق: E G B D F، والمسافات بينها: F A C E.
+
+                    القاعدة العملية: النغمة اللي على الخط التاني من تحت هي G، واللي تحت المدرّج بخط صغير لوحدها هي C الوسطى. الدرس التطبيقي بعد درس القيم.
+                    """,
+                    kind: .info),
+                PianoLesson(
+                    id: "p7-2", title: "قيم النغمات والميزان",
+                    body: """
+                    شكل النغمة على الورق بيقولك هتعيش قد إيه:
+
+                    • المستديرة (دايرة فاضية من غير ساق): ٤ ضربات.
+                    • البيضاء (دايرة فاضية بساق): ضربتين.
+                    • السوداء (دايرة مليانة بساق): ضربة واحدة.
+                    • ذات السن (سوداء بساق وعلَم): نصف ضربة — اتنين منها بضربة.
+
+                    و«الميزان» رقمين في أول المدرّج زي ٤/٤: يعني كل مازورة فيها ٤ ضربات سوداء. وانت بتعزف من النوتة، عدّ الضربات في راسك طول الوقت: ١ ٢ ٣ ٤، ١ ٢ ٣ ٤.
+                    """,
+                    kind: .info),
+                PianoLesson(
+                    id: "p7-3", title: "اقرأ والعب — درجات C على المدرّج",
+                    body: """
+                    النغمة هتظهر لك على المدرّج، وانت دوس عليها على الكيبورد. مفيش إضاءة المرة دي — عينك هي اللي بتقرأ.
+
+                    ده سلّم C الكبير صعود وهبوط، بالنوتة بس.
+                    """,
+                    kind: .staffRead(notes: [60, 62, 64, 65, 67, 69, 71, 72,
+                                              71, 69, 67, 65, 64, 62, 60])),
+                PianoLesson(
+                    id: "p7-4", title: "اقرأ والعب — نشيد الفرح بالنوتة",
+                    body: """
+                    نفس اللحن اللي عزفته في مرحلة السولو، بس المرة دي من النوتة الموسيقية مباشرة. لو وقفت في نغمة، زرار «اسمع اللحن» هيساعدك.
+                    """,
+                    kind: .staffRead(notes: [64, 64, 65, 67, 67, 65, 64, 62,
+                                              60, 60, 62, 64, 64, 62, 62])),
+                PianoLesson(
+                    id: "p7-5", title: "اختبر نفسك — ١٠ نغمات عشوائية",
+                    body: """
+                    ١٠ نغمات هتظهر على المدرّج واحدة واحدة بترتيب عشوائي. دوس النغمة الصح على الكيبورد واجمع أعلى نتيجة تقدر عليها.
+                    """,
+                    kind: .staffQuiz),
+                PianoLesson(
+                    id: "p7-6", title: "مفتاح فا — مدرّج اليد الشمال",
+                    body: """
+                    اليد الشمال بتقرأ من مدرّج تاني عليه «مفتاح فا» (Bass)، وخطوطه من تحت لفوق: G B D F A. النغمات اللي تحت C الوسطى بتعيش هناك.
+
+                    عازف البيانو بيقرأ المدرّجين مع بعض في نفس اللحظة — ودي مهارة بتيجي بالتدريج: الأول كل مدرّج لوحده (زي ما اتدربت على كل يد لوحدها)، وبعدين سطر من هنا وسطر من هنا.
+
+                    في الأب ده التدريب العملي على مفتاح صول، ومفتاح فا هتلاقيه مشروحًا هنا عشان لما تقابل نوتة حقيقية تبقى عارف بتبص على إيه.
+                    """,
+                    kind: .info),
+            ]),
+        PianoStage(
+            id: "p8", title: "المرحلة ٨: سلالم متقدمة وأرابيج",
+            subtitle: "السلالم الاثنا عشر كلها، والهارموني والميلودي، والكوردات المفككة",
+            lessons: [
+                PianoLesson(
+                    id: "p8-1", title: "مستكشف السلالم — ١٢ جذرًا × ٤ أنواع",
+                    body: """
+                    اختر أي نغمة بداية (الجذر) وأي نوع سلّم — كبير، أو صغير طبيعي، أو صغير هارموني، أو صغير ميلودي — والكيبورد هيضيء لك الطريق نغمة نغمة.
+
+                    الفكرة اللي لازم تخرج بيها: «شكل» السلّم (ترتيب الأبعاد) ثابت، والجذر بس بيحرّكه. اللي بيظبط على C بيظبط على أي جذر بنفس الأصابع تقريبًا.
+                    """,
+                    kind: .scaleExplorer),
+                PianoLesson(
+                    id: "p8-2", title: "سلّم A الصغير الهارموني",
+                    body: """
+                    الهارموني = الصغير الطبيعي بس سابعته مرفوعة نصف تون (G# بدل G). الرفعة دي بتخلق كورد خامس قوي بيشدّك للبيت — وهو سرّ إحساس «الشرقي» في ألحان غربية كتير، وقريب جدًا من روح الحجاز.
+
+                    لاحظ البعد الكبير بين الدرجة السادسة والسابعة وانت طالع.
+                    """,
+                    kind: .guided(notes: [57, 59, 60, 62, 64, 65, 68, 69,
+                                          68, 65, 64, 62, 60, 59, 57],
+                                  fingers: nil)),
+                PianoLesson(
+                    id: "p8-3", title: "سلّم D الصغير الهارموني",
+                    body: """
+                    نفس الشكل من D: السابعة C# مرفوعة. ده سلّم هتلاقيه في ألحان شرقية وغربية كتير جدًا.
+                    """,
+                    kind: .guided(notes: [62, 64, 65, 67, 69, 70, 73, 74,
+                                          73, 70, 69, 67, 65, 64, 62],
+                                  fingers: nil)),
+                PianoLesson(
+                    id: "p8-4", title: "سلّم A الصغير الميلودي",
+                    body: """
+                    الميلودي حيلة ذكية: وانت طالع بترفع السادسة والسابعة (F# وG#) عشان الصعود يبقى سلس، وانت نازل بترجع للصغير الطبيعي (F وG عاديين).
+
+                    عشان كده التسلسل اللي تحت مش متماثل: الصعود غير الهبوط. دي مش غلطة — ده هو الميلودي.
+                    """,
+                    kind: .guided(notes: [57, 59, 60, 62, 64, 66, 68, 69,
+                                          67, 65, 64, 62, 60, 59, 57],
+                                  fingers: nil)),
+                PianoLesson(
+                    id: "p8-5", title: "أرابيج كورد C — أوكتاف واحد",
+                    body: """
+                    الأرابيج هو الكورد متعزف مفكك: نغماته واحدة ورا التانية بدل مع بعض. الأرابيجات هي عضلة العازف اليومية زي السلالم بالظبط، وهي كمان أساس مصاحبات كاملة (الكورد المفكك تحت اللحن).
+
+                    أصابع اليمين المشهورة للأرابيج: ١ ٢ ٣ ٥ طالع، و٥ ٣ ٢ ١ نازل.
+                    """,
+                    kind: .guided(notes: [60, 64, 67, 72, 67, 64, 60],
+                                  fingers: [1, 2, 3, 5, 3, 2, 1])),
+                PianoLesson(
+                    id: "p8-6", title: "أرابيج كورد F — أوكتافان",
+                    body: """
+                    نفس الفكرة على أوكتافين كاملين من F اللي تحت. خلي كل نغمة بنفس القوة، وخصوصًا اللي بالإبهام.
+                    """,
+                    kind: .guided(notes: [53, 57, 60, 65, 69, 72, 77,
+                                          72, 69, 65, 60, 57, 53],
+                                  fingers: nil)),
+                PianoLesson(
+                    id: "p8-7", title: "أرابيج كورد A الصغير",
+                    body: "A وC وE طالع لحد الجواب وراجع. الأرابيجات الصغيرة هتلاقيها في مصاحبات النهاوند والبياتي طول الوقت.",
+                    kind: .guided(notes: [57, 60, 64, 69, 64, 60, 57],
+                                  fingers: nil)),
+                PianoLesson(
+                    id: "p8-8", title: "أرابيج كورد D الصغير",
+                    body: "D وF وA طالع وراجع. درّب الأرابيجات الأربعة (C وF وAm وDm) ورا بعض كل يوم واعتبرهم تسخينك.",
+                    kind: .guided(notes: [62, 65, 69, 74, 69, 65, 62],
+                                  fingers: nil)),
+                PianoLesson(
+                    id: "p8-9", title: "اليدان معًا والحركة العكسية",
+                    body: """
+                    آخر مهارة سلالم: اليدان معًا. ابدأ بـ «الحركة العكسية»: اليدان بيبدأوا من نفس النغمة وبيتحركوا عكس بعض (يمين طالعة وشمال نازلة بنفس الدرجات) — لأنهم مراية بعض، دي أسهل طريقة تدخل بيها اليدين معًا.
+
+                    وبعدها «الحركة المتوازية»: نفس الاتجاه، وهنا الشمال بتلعب نفس أرقام أصابع اليمين بالمراية.
+
+                    على بيانو حقيقي: العب سلّم C بيد واحدة لحد الإتقان، وبعدين عكسي، وبعدين متوازي بسرعة بطيئة جدًا. هنا في الكيبورد، العب خط اليمين من درس سلّم C بأوكتافين وتخيّل الشمال بتعمل مرايته.
+                    """,
+                    kind: .info),
+            ]),
+        PianoStage(
+            id: "p9", title: "المرحلة ٩: كوردات متقدمة وإيقاع وتدريب سمعي",
+            subtitle: "السبعات، والمترونوم، وودنك تتعرف على النغمات",
+            lessons: [
+                PianoLesson(
+                    id: "p9-1", title: "كورد السابعة المسيطرة — C7",
+                    body: """
+                    زوّد على أي كورد كبير نغمة رابعة: الدرجة السابعة المنخفضة. C7 = ‏C E G Bb.
+
+                    الكورد ده «متوتر» ومش مستقر — بيطلب يتحلّ على كورد البيت اللي بعده (F في حالة C7). التوتر والحل ده هو محرك القفلات في أغلب المزيكا.
+                    """,
+                    kind: .chord(notes: [60, 64, 67, 70])),
+                PianoLesson(
+                    id: "p9-2", title: "السابعة الكبيرة والصغيرة — Cmaj7 وCm7",
+                    body: """
+                    • السابعة الكبيرة (maj7): سابعة طبيعية — إحساس ناعم وحالم، بتاع الجاز والبوب الهادي.
+                    • السابعة الصغيرة (m7): كورد صغير + سابعة منخفضة — دافية ومستقرة نسبيًا.
+
+                    جرّب الشكلين وقارن: الاتنين ٤ نغمات، والفرق في نغمتين بس.
+                    """,
+                    kind: .chordVariants([[60, 64, 67, 71], [60, 63, 67, 70]])),
+                PianoLesson(
+                    id: "p9-3", title: "المعلّق والمنقوص والمزاد",
+                    body: """
+                    ٣ أشكال لازم ودنك تعرفهم:
+                    • المعلّق (sus4): النغمة الوسطانية متشالة ومحطوط مكانها الرابعة — معلّق ومستني يتحل.
+                    • المنقوص (dim): نغمتين وسطانيين منخفضين — توتر وقلق، بتاع مشاهد الرعب والانتقالات.
+                    • المزاد (aug): الخامسة مرفوعة — إحساس «حلم» غريب.
+
+                    جرّب الأشكال التلاتة.
+                    """,
+                    kind: .chordVariants([[60, 65, 67], [60, 63, 66], [60, 64, 68]])),
+                PianoLesson(
+                    id: "p9-4", title: "تتابع ii–V–I — عمود الجاز والبوب",
+                    body: """
+                    Dm7 ثم G7 ثم Cmaj7: أشهر تتابع في الجاز وموجود في بوب كتير. سرّه إن كل كورد بيحلّ على اللي بعده بسلاسة (نغمات مشتركة وقيادة صوتية قريبة).
+
+                    اسمعه كله ورا بعض وحسّ بـ «الرجوع للبيت» عند آخر كورد.
+                    """,
+                    kind: .progression([("Dm7", [62, 65, 69, 72]), ("G7", [67, 71, 74, 77]),
+                                        ("Cmaj7", [60, 64, 67, 71])])),
+                PianoLesson(
+                    id: "p9-5", title: "المترونوم — اتدرّب على الزمن",
+                    body: """
+                    المترونوم هو مدرب الإيقاع الصامت: نقرة منتظمة بسرعة بتختارها (BPM = عدد الضربات في الدقيقة)، وكل رابع نقرة أعلى (بداية مازورة ٤/٤).
+
+                    القاعدة: ابدأ أي تمرين بسرعة تقدر تعزفه فيها من غير ولا غلطة (حتى لو ٥٠)، وزوّد ٥ درجات كل ما يثبت. شغّله واعزف معاه سلّم C من «عزف حر» أو أي تمرين أصابع.
+                    """,
+                    kind: .metronome),
+                PianoLesson(
+                    id: "p9-6", title: "تدريب سمعي — دي نغمة إيه؟",
+                    body: """
+                    ودنك هي آلتك الأولى. هتسمع نغمة من سلّم C الكبير، وانت تدوس على اللي تفتكرها هي على الكيبورد. ١٠ جولات — الهدف إن ودنك تربط الصوت بالمكان من غير ما تبص.
+                    """,
+                    kind: .earNotes),
+                PianoLesson(
+                    id: "p9-7", title: "العدّ أثناء العزف",
+                    body: """
+                    المحترفين بيعدّوا وهم بيعزفوا — بصوت واطي أو في راسهم: ١ ٢ ٣ ٤ لكل مازورة. وتقسيم الضربة: «١ و ٢ و ٣ و ٤ و» لما تعزف نغمتين في الضربة (ذوات السن).
+
+                    تدريب عملي: شغّل المترونوم من الدرس اللي فات على ٦٠، وصقّف (أو دوس نغمة واحدة) على كل نقرة، وبعدين على «و» اللي بين النقرات. الإيقاع مهارة جسم قبل ما تكون مهارة ودن.
+                    """,
+                    kind: .info),
+            ]),
+        PianoStage(
+            id: "p10", title: "ألحان إضافية — تكملة مرحلة السولو",
+            subtitle: "٣ ألحان كمان: فرنسي، وإنجليزي، وشرقي على الحجاز",
+            lessons: [
+                PianoLesson(
+                    id: "p10-1", title: "Frère Jacques — لحن فرنسي تقليدي",
+                    body: """
+                    لحن الأطفال الفرنسي الأشهر، وبيتعزف كمان كـ «قانون» (نفس اللحن بيبدأ من حتت مختلفة). نصّه الأول هنا: جمل قصيرة بتتكرر — لاحظ إزاي التكرار بيبني اللحن.
+                    """,
+                    kind: .guided(notes: [60, 62, 64, 60, 60, 62, 64, 60,
+                                          64, 65, 67, 64, 65, 67],
+                                  fingers: nil)),
+                PianoLesson(
+                    id: "p10-2", title: "Mary Had a Little Lamb",
+                    body: """
+                    لحن إنجليزي تقليدي بسيط ومبني كله تقريبًا على ٣ نغمات في الأول — مثال ممتاز إن اللحن الحلو مش محتاج نغمات كتير، محتاج ترتيب حلو.
+                    """,
+                    kind: .guided(notes: [64, 62, 60, 62, 64, 64, 64, 62, 62, 62,
+                                          64, 67, 67, 64, 62, 60, 62, 64, 64, 64, 64,
+                                          62, 62, 64, 62, 60],
+                                  fingers: nil)),
+                PianoLesson(
+                    id: "p10-3", title: "لحن تدريبي على الحجاز",
+                    body: """
+                    لحن متألف للتدريب على درجات الحجاز على D بالنغمات العادية (D Eb F# G A Bb C#). البعد الكبير بين Eb وF# هو روح الحجاز — وانت بتعزف، اقف لحظة على الركوز D في الآخر وحسّ بالقفلة.
+                    """,
+                    kind: .guided(notes: [62, 63, 66, 67, 69, 67, 66, 63, 62,
+                                          69, 70, 73, 74, 73, 70, 69, 67, 66, 63, 62],
+                                  fingers: nil)),
+            ]),
     ]
     }
 }
@@ -923,6 +1160,16 @@ struct PianoLessonView: View {
                     IntervalDemoView()
                 case .majorMinorDemo:
                     MajorMinorDemoView()
+                case .staffRead(let notes):
+                    StaffReadView(notes: notes)
+                case .staffQuiz:
+                    StaffQuizView()
+                case .scaleExplorer:
+                    ScaleExplorerView()
+                case .metronome:
+                    MetronomeView()
+                case .earNotes:
+                    EarNotesView()
                 }
 
                 Divider()
@@ -950,10 +1197,10 @@ struct ChromaticKeyboard: View {
     var highlighted: Set<Int> = []
     var target: Int? = nil
     var found: Set<Int> = []
+    var low: Int = 53
+    var high: Int = 77
     let onTap: (Int) -> Void
 
-    private let low = 53
-    private let high = 77
     private var whites: [Int] { (low...high).filter { [0, 2, 4, 5, 7, 9, 11].contains($0 % 12) } }
     private var blacks: [Int] { (low...high).filter { [1, 3, 6, 8, 10].contains($0 % 12) } }
 
@@ -1022,6 +1269,8 @@ struct ChromaticKeyboard: View {
 struct GuidedNotesView: View {
     let notes: [Int]
     let fingers: [Int]?
+    var keyboardLow: Int = 53
+    var keyboardHigh: Int = 77
     @EnvironmentObject private var engine: AudioEngine
     @State private var index: Int = 0
     @State private var mistakes: Int = 0
@@ -1050,7 +1299,8 @@ struct GuidedNotesView: View {
                     .font(.subheadline)
             }
 
-            ChromaticKeyboard(target: done ? nil : notes[index]) { midi in
+            ChromaticKeyboard(target: done ? nil : notes[index],
+                              low: keyboardLow, high: keyboardHigh) { midi in
                 engine.playTone(frequency: midiFrequency(midi))
                 guard !done else { return }
                 if midi == notes[index] {
@@ -1301,6 +1551,327 @@ struct MajorMinorDemoView: View {
                 }
                 .buttonStyle(.bordered)
             }
+        }
+    }
+}
+
+// MARK: - Round 2 views (notation, scale explorer, metronome, ear training)
+
+/// One natural note drawn on a treble staff. The note's vertical
+/// position is its diatonic step (C4 = 0, each letter name +1);
+/// staff lines sit on steps 2, 4, 6, 8, 10 (E G B D F).
+struct StaffNoteView: View {
+    let midi: Int
+
+    private var step: Int {
+        let table: [Int: Int] = [0: 0, 2: 1, 4: 2, 5: 3, 7: 4, 9: 5, 11: 6]
+        let pitchClass = ((midi % 12) + 12) % 12
+        let octave = midi / 12 - 1
+        return (octave - 4) * 7 + (table[pitchClass] ?? 0)
+    }
+
+    var body: some View {
+        let spacing: CGFloat = 11
+        let noteY = CGFloat(10 - step) * spacing / 2
+        ZStack(alignment: .topLeading) {
+            VStack(spacing: spacing - 1) {
+                ForEach(0..<5, id: \.self) { _ in
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.65))
+                        .frame(height: 1)
+                }
+            }
+            if step <= 0 {
+                Rectangle()
+                    .fill(Color.primary.opacity(0.65))
+                    .frame(width: 28, height: 1)
+                    .offset(x: 64, y: noteY)
+            }
+            Ellipse()
+                .fill(Color.primary)
+                .frame(width: 15, height: 11)
+                .rotationEffect(.degrees(-15))
+                .offset(x: 70, y: noteY - 5)
+            if step < 6 {
+                Rectangle()
+                    .fill(Color.primary)
+                    .frame(width: 1.6, height: 32)
+                    .offset(x: 83.5, y: noteY - 30)
+            } else {
+                Rectangle()
+                    .fill(Color.primary)
+                    .frame(width: 1.6, height: 32)
+                    .offset(x: 70, y: noteY + 2)
+            }
+        }
+        .frame(height: 72)
+        .padding(.horizontal, 8)
+    }
+}
+
+/// Read notes off the staff and play them — no keyboard hints.
+struct StaffReadView: View {
+    let notes: [Int]
+    @EnvironmentObject private var engine: AudioEngine
+    @State private var index: Int = 0
+    @State private var mistakes: Int = 0
+
+    private var done: Bool { index >= notes.count }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text("مفتاح صول — اقرأ النغمة من المدرّج ودوس عليها")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+            if done {
+                Text("قريته كله صح 🎉")
+                    .font(.headline)
+                    .foregroundColor(.green)
+                Text(mistakes == 0 ? "قراءة نضيفة من غير غلطات!" : "الغلطات: \(mistakes)")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+            } else {
+                StaffNoteView(midi: notes[index])
+                    .background(Color.secondary.opacity(0.07))
+                    .cornerRadius(8)
+                Text("النغمة \(index + 1) من \(notes.count)")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+            }
+            ChromaticKeyboard { midi in
+                engine.playTone(frequency: midiFrequency(midi))
+                guard !done else { return }
+                if midi == notes[index] {
+                    index += 1
+                } else {
+                    mistakes += 1
+                }
+            }
+            HStack {
+                Button {
+                    engine.playMidiSequence(notes, interval: 0.45)
+                } label: {
+                    Label("اسمع اللحن", systemImage: "speaker.wave.2.fill")
+                }
+                .buttonStyle(.bordered)
+                Button("من الأول") {
+                    index = 0
+                    mistakes = 0
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+    }
+}
+
+/// Ten random staff notes — name each one on the keyboard.
+struct StaffQuizView: View {
+    @EnvironmentObject private var engine: AudioEngine
+    private let pool = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76]
+    @State private var current: Int = 60
+    @State private var answered: Int = 0
+    @State private var score: Int = 0
+
+    private var done: Bool { answered >= 10 }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if done {
+                Text("النتيجة: \(score) من ١٠")
+                    .font(.title3)
+                    .fontWeight(.bold)
+                Text(score >= 8 ? "قارئ نوتة بجد 👏" : "كمّل تدريب — القراءة بتيجي بالتكرار.")
+                    .foregroundColor(.secondary)
+                Button("العب تاني") {
+                    answered = 0
+                    score = 0
+                    current = pool.randomElement() ?? 60
+                }
+                .buttonStyle(.borderedProminent)
+            } else {
+                StaffNoteView(midi: current)
+                    .background(Color.secondary.opacity(0.07))
+                    .cornerRadius(8)
+                Text("الجولة \(answered + 1) من ١٠ — نتيجتك \(score)")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                ChromaticKeyboard { midi in
+                    engine.playTone(frequency: midiFrequency(midi))
+                    if midi == current { score += 1 }
+                    answered += 1
+                    if !done {
+                        var next = pool.randomElement() ?? 60
+                        while next == current {
+                            next = pool.randomElement() ?? 60
+                        }
+                        current = next
+                    }
+                }
+            }
+        }
+        .onAppear {
+            current = pool.randomElement() ?? 60
+        }
+    }
+}
+
+/// Every scale from every root: pick a root and a type (major,
+/// natural / harmonic / melodic minor) and practice it tap-along
+/// on a keyboard range wide enough for all twelve roots.
+struct ScaleExplorerView: View {
+    @State private var root: Int = 60
+    @State private var typeIndex: Int = 0
+    private let typeNames = ["كبير", "صغير طبيعي", "صغير هارموني", "صغير ميلودي"]
+
+    private func sequence() -> [Int] {
+        let upPatterns = [
+            [0, 2, 4, 5, 7, 9, 11, 12],
+            [0, 2, 3, 5, 7, 8, 10, 12],
+            [0, 2, 3, 5, 7, 8, 11, 12],
+            [0, 2, 3, 5, 7, 9, 11, 12],
+        ]
+        let up = upPatterns[typeIndex].map { root + $0 }
+        let downOffsets = typeIndex == 3 ? [0, 2, 3, 5, 7, 8, 10, 12] : upPatterns[typeIndex]
+        let down = downOffsets.reversed().map { root + $0 }
+        return up + Array(down.dropFirst())
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Picker("الجذر", selection: $root) {
+                    ForEach(60...71, id: \.self) { midi in
+                        Text(Maqam.absoluteNoteName(absoluteCents: midi * 100)).tag(midi)
+                    }
+                }
+                .pickerStyle(.menu)
+                Picker("النوع", selection: $typeIndex) {
+                    ForEach(typeNames.indices, id: \.self) { index in
+                        Text(typeNames[index]).tag(index)
+                    }
+                }
+                .pickerStyle(.menu)
+            }
+            GuidedNotesView(notes: sequence(), fingers: nil,
+                            keyboardLow: 59, keyboardHigh: 83)
+                .id(root * 10 + typeIndex)
+        }
+    }
+}
+
+/// Metronome control: BPM slider + start/stop. The click stops
+/// itself when the lesson is left.
+struct MetronomeView: View {
+    @EnvironmentObject private var engine: AudioEngine
+    @State private var bpm: Double = 72
+    @State private var playing: Bool = false
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Text("\(Int(bpm)) BPM")
+                .font(.title2)
+                .fontWeight(.bold)
+                .environment(\.layoutDirection, .leftToRight)
+            Slider(value: $bpm, in: 40...160, step: 1)
+            Button {
+                playing.toggle()
+                if playing {
+                    engine.startMetronome(bpm: bpm)
+                } else {
+                    engine.stopMetronome()
+                }
+            } label: {
+                Label(playing ? "إيقاف" : "تشغيل",
+                      systemImage: playing ? "stop.circle.fill" : "play.circle.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            Text("ابدأ أي تمرين بسرعة تقدر تعزفه فيها من غير غلطات، وزوّد ٥ كل ما يثبت.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .onChange(of: bpm) { newValue in
+            if playing { engine.startMetronome(bpm: newValue) }
+        }
+        .onDisappear {
+            engine.stopMetronome()
+        }
+    }
+}
+
+/// Ear training: hear a note from the C major scale and find it
+/// on the keyboard by ear alone. Ten rounds.
+struct EarNotesView: View {
+    @EnvironmentObject private var engine: AudioEngine
+    private let pool = [60, 62, 64, 65, 67, 69, 71, 72]
+    @State private var current: Int = 60
+    @State private var round: Int = 1
+    @State private var score: Int = 0
+    @State private var feedback: String? = nil
+
+    private var done: Bool { round > 10 }
+
+    private func playCurrent() {
+        engine.playTone(frequency: midiFrequency(current), duration: 0.9)
+    }
+
+    private func nextRound() {
+        round += 1
+        feedback = nil
+        if !done {
+            current = pool.randomElement() ?? 60
+            playCurrent()
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if done {
+                Text("النتيجة: \(score) من ١٠")
+                    .font(.title3)
+                    .fontWeight(.bold)
+                Text(score >= 8 ? "ودنك بقت تعرف الطريق لوحدها 👏" : "الودن بتتبني بالتكرار — العبها تاني بكرة.")
+                    .foregroundColor(.secondary)
+                Button("العب تاني") {
+                    round = 1
+                    score = 0
+                    feedback = nil
+                    current = pool.randomElement() ?? 60
+                    playCurrent()
+                }
+                .buttonStyle(.borderedProminent)
+            } else {
+                Text("الجولة \(round) من ١٠ — نتيجتك \(score)")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                Button {
+                    playCurrent()
+                } label: {
+                    Label("اسمع النغمة", systemImage: "speaker.wave.2.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                if let feedback = feedback {
+                    Text(feedback)
+                        .font(.headline)
+                    Button("النغمة الجاية") { nextRound() }
+                        .buttonStyle(.bordered)
+                } else {
+                    ChromaticKeyboard { midi in
+                        engine.playTone(frequency: midiFrequency(midi))
+                        let name = Maqam.absoluteNoteName(absoluteCents: current * 100)
+                        if midi == current {
+                            score += 1
+                            feedback = "صح! دي كانت " + name
+                        } else {
+                            feedback = "مش دي — دي كانت " + name
+                        }
+                    }
+                }
+            }
+        }
+        .onAppear {
+            current = pool.randomElement() ?? 60
         }
     }
 }
