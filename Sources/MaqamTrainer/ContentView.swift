@@ -239,6 +239,10 @@ struct FreePianoView: View {
 
                 Divider()
 
+                PianoListenView()
+
+                Divider()
+
                 Text("بيانو حر — أوكتافان كاملان")
                     .font(.headline)
                 ChromaticKeyboard { midi in
@@ -272,6 +276,7 @@ enum PianoLessonKind {
     case scaleExplorer
     case metronome
     case earNotes
+    case chordExplorer
 }
 
 struct PianoLesson: Identifiable {
@@ -726,6 +731,14 @@ extension PianoCurriculum {
                     """,
                     kind: .progression([("Dm", [62, 65, 69]), ("Gm", [67, 70, 74]),
                                         ("A", [69, 73, 76]), ("Dm", [62, 65, 69])])),
+                PianoLesson(
+                    id: "p3-9", title: "قاموس الكوردات — كل الكوردات من أي جذر",
+                    body: """
+                    هنا كل الكوردات الشائعة الاستخدام في مكان واحد: ١٦ نوع كورد (كبير، صغير، سبعات بأنواعها، معلّق، منقوص، مزاد، سادس، مضاف التاسعة...) × ١٢ جذرًا = ١٩٢ كوردًا.
+
+                    اختر الجذر والنوع، وشوف الكورد على الكيبورد واسمعه كامل ومفكك. أي كورد يخطر على بالك في أي أغنية هتلاقيه هنا — اتبنى قدامك من قاعدته.
+                    """,
+                    kind: .chordExplorer),
             ]),
         PianoStage(
             id: "p4", title: "المرحلة ٤: تمارين الأصابع واليدين",
@@ -1081,6 +1094,10 @@ extension PianoCurriculum {
                     تدريب عملي: شغّل المترونوم من الدرس اللي فات على ٦٠، وصقّف (أو دوس نغمة واحدة) على كل نقرة، وبعدين على «و» اللي بين النقرات. الإيقاع مهارة جسم قبل ما تكون مهارة ودن.
                     """,
                     kind: .info),
+                PianoLesson(
+                    id: "p9-8", title: "قاموس الكوردات — مرجع كامل",
+                    body: "نفس قاموس مرحلة الكوردات، هنا كمرجع سريع: ١٦ نوعًا × ١٢ جذرًا. اختر أي كورد واسمعه وشوف نغماته.",
+                    kind: .chordExplorer),
             ]),
         PianoStage(
             id: "p10", title: "ألحان إضافية — تكملة مرحلة السولو",
@@ -1170,6 +1187,8 @@ struct PianoLessonView: View {
                     MetronomeView()
                 case .earNotes:
                     EarNotesView()
+                case .chordExplorer:
+                    ChordExplorerView()
                 }
 
                 Divider()
@@ -1274,6 +1293,8 @@ struct GuidedNotesView: View {
     @EnvironmentObject private var engine: AudioEngine
     @State private var index: Int = 0
     @State private var mistakes: Int = 0
+    @State private var micMode: Bool = false
+    @State private var lastHeard: Int? = nil
 
     private var done: Bool { index >= notes.count }
 
@@ -1322,6 +1343,53 @@ struct GuidedNotesView: View {
                     mistakes = 0
                 }
                 .buttonStyle(.bordered)
+            }
+
+            Button {
+                micMode.toggle()
+                lastHeard = nil
+                if micMode {
+                    engine.startListening()
+                } else {
+                    engine.stopListening()
+                }
+            } label: {
+                Label(micMode ? "إيقاف وضع البيانو الحقيقي" : "العب الدرس ده على بيانوك الحقيقي (بالمايك)",
+                      systemImage: micMode ? "mic.slash.fill" : "mic.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .tint(micMode ? .red : .accentColor)
+
+            if micMode {
+                Text(lastHeard.map { "سمعتك عزفت: " + Maqam.absoluteNoteName(absoluteCents: $0 * 100) }
+                     ?? "اعزف على بيانوك — أنا سامعك")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+        }
+        .onChange(of: engine.rawMidi) { raw in
+            guard micMode, !done else { return }
+            guard let raw = raw else {
+                lastHeard = nil
+                return
+            }
+            let snapped = Int(raw.rounded())
+            let cents = (raw - Double(snapped)) * 100.0
+            guard abs(cents) <= 45 else { return }
+            if snapped == lastHeard { return }
+            lastHeard = snapped
+            if snapped == notes[index] {
+                index += 1
+            } else {
+                mistakes += 1
+            }
+        }
+        .onDisappear {
+            if micMode {
+                engine.stopListening()
+                micMode = false
             }
         }
     }
@@ -1872,6 +1940,157 @@ struct EarNotesView: View {
         }
         .onAppear {
             current = pool.randomElement() ?? 60
+        }
+    }
+}
+
+// MARK: - Round 3 views (chord dictionary, real-piano listening)
+
+/// The full chord dictionary: every common chord type from every
+/// root — 16 types × 12 roots = 192 chords, built from formulas,
+/// shown on the keyboard and playable whole or broken.
+struct ChordExplorerView: View {
+    @EnvironmentObject private var engine: AudioEngine
+    @State private var rootIndex: Int = 7   // C
+    @State private var typeIndex: Int = 0   // major
+
+    private let roots: [(String, Int)] = [
+        ("C", 60), ("Db", 61), ("D", 62), ("Eb", 63), ("E", 64), ("F", 65),
+        ("F#", 66), ("G", 67), ("Ab", 68), ("A", 69), ("Bb", 58), ("B", 59),
+    ]
+    private let types: [(String, String, [Int])] = [
+        ("كبير", "", [0, 4, 7]),
+        ("صغير", "m", [0, 3, 7]),
+        ("باور (خامسة بس)", "5", [0, 7]),
+        ("معلّق ٢", "sus2", [0, 2, 7]),
+        ("معلّق ٤", "sus4", [0, 5, 7]),
+        ("منقوص", "dim", [0, 3, 6]),
+        ("منقوص سباعي", "dim7", [0, 3, 6, 9]),
+        ("مزاد", "aug", [0, 4, 8]),
+        ("سادس", "6", [0, 4, 7, 9]),
+        ("سادس صغير", "m6", [0, 3, 7, 9]),
+        ("سابعة مسيطرة", "7", [0, 4, 7, 10]),
+        ("سابعة كبيرة", "maj7", [0, 4, 7, 11]),
+        ("سابعة صغيرة", "m7", [0, 3, 7, 10]),
+        ("صغير بسابعة كبيرة", "m(maj7)", [0, 3, 7, 11]),
+        ("نصف منقوص", "m7b5", [0, 3, 6, 10]),
+        ("مضاف التاسعة", "add9", [0, 4, 7, 14]),
+    ]
+
+    private var notes: [Int] {
+        types[typeIndex].2.map { roots[rootIndex].1 + $0 }
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Picker("الجذر", selection: $rootIndex) {
+                    ForEach(roots.indices, id: \.self) { index in
+                        Text(roots[index].0).tag(index)
+                    }
+                }
+                .pickerStyle(.menu)
+                Picker("النوع", selection: $typeIndex) {
+                    ForEach(types.indices, id: \.self) { index in
+                        Text(types[index].0).tag(index)
+                    }
+                }
+                .pickerStyle(.menu)
+            }
+
+            Text(roots[rootIndex].0 + types[typeIndex].1)
+                .font(.largeTitle)
+                .fontWeight(.bold)
+                .environment(\.layoutDirection, .leftToRight)
+            Text("النغمات: " + notes
+                    .map { Maqam.absoluteNoteName(absoluteCents: $0 * 100) }
+                    .joined(separator: " · "))
+                .font(.headline)
+                .environment(\.layoutDirection, .leftToRight)
+
+            ChromaticKeyboard(highlighted: Set(notes), low: 53, high: 83) { midi in
+                engine.playTone(frequency: midiFrequency(midi))
+            }
+
+            HStack {
+                Button {
+                    engine.playChord(frequencies: notes.map { midiFrequency($0) })
+                } label: {
+                    Label("اسمع الكورد", systemImage: "speaker.wave.2.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                Button {
+                    engine.playMidiSequence(notes + Array(notes.dropLast().reversed()),
+                                            interval: 0.3)
+                } label: {
+                    Label("اسمعه مفكك", systemImage: "arrow.up.and.down")
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+    }
+}
+
+/// Play your real piano and the app names what it hears, live.
+/// The tracker is monophonic: it reads the clearest single note,
+/// which the caption states honestly.
+struct PianoListenView: View {
+    @EnvironmentObject private var engine: AudioEngine
+    @State private var listening: Bool = false
+
+    private var detected: (name: String, cents: Double)? {
+        guard listening, let raw = engine.rawMidi else { return nil }
+        let snapped = Int(raw.rounded())
+        return (Maqam.absoluteNoteName(absoluteCents: snapped * 100),
+                (raw - Double(snapped)) * 100.0)
+    }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Text("اسمع لعبي — على بيانوك الحقيقي")
+                .font(.headline)
+            if listening {
+                if let note = detected {
+                    Text(note.name)
+                        .font(.system(size: 44, weight: .bold))
+                        .environment(\.layoutDirection, .leftToRight)
+                    Text(abs(note.cents) < 12
+                         ? "مظبوطة ✅"
+                         : (note.cents > 0
+                            ? "حادّة \(Int(note.cents)) سنت"
+                            : "واطية \(Int(-note.cents)) سنت"))
+                        .font(.subheadline)
+                        .foregroundColor(abs(note.cents) < 12 ? .green : .orange)
+                        .environment(\.layoutDirection, .leftToRight)
+                } else {
+                    Text("سامعك... اعزف نغمة")
+                        .font(.headline)
+                        .foregroundColor(.secondary)
+                }
+            }
+            Button {
+                listening.toggle()
+                if listening {
+                    engine.startListening()
+                } else {
+                    engine.stopListening()
+                }
+            } label: {
+                Label(listening ? "وقف السماع" : "شغّل المايك واسمع لعبي",
+                      systemImage: listening ? "mic.slash.fill" : "mic.fill")
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(listening ? .red : .accentColor)
+            Text("بيسمع أوضح نغمة واحدة في المرة — لو عزفت كورد على بيانوك هيقرأ أوضح نغمة فيه، مش الكورد كله. ونفس الوضع ده موجود جوه كل درس موجّه: فعّله من زرار «العب الدرس على بيانوك الحقيقي» والعب الدرس على بيانوك بدل الكيبورد.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .onDisappear {
+            if listening {
+                engine.stopListening()
+                listening = false
+            }
         }
     }
 }
