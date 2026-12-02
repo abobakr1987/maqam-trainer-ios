@@ -154,6 +154,7 @@ struct MaqamPage: View {
                     .buttonStyle(.plain)
                 }
             }
+            .environment(\.layoutDirection, .leftToRight)
 
             Button("🔊 اسمع السلّم كامل على البيانو") {
                 engine.playScale(of: maqam)

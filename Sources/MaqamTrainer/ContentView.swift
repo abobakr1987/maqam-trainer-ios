@@ -231,6 +231,7 @@ struct FreePianoView: View {
                         .buttonStyle(.plain)
                     }
                 }
+                .environment(\.layoutDirection, .leftToRight)
 
                 Button("🔊 اسمع السلّم كامل") {
                     engine.playScale(of: selectedMaqam)
@@ -1277,6 +1278,11 @@ struct ChromaticKeyboard: View {
             }
         }
         .frame(height: 170)
+        // A piano is read low-to-high from the LEFT, like the real
+        // instrument. The app runs in an Arabic (RTL) environment,
+        // which otherwise mirrors the whole keyboard and flips
+        // every chord shape — so the keyboard pins itself to LTR.
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     private func blackX(_ midi: Int, whiteW: CGFloat) -> CGFloat {
