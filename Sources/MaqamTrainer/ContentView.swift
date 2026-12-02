@@ -1204,7 +1204,7 @@ struct PianoLessonView: View {
                 case .earNotes:
                     EarNotesView()
                 case .chordExplorer:
-                    ChordExplorerView(selectedTab: selectedTab)
+                    ChordExplorerView(selectedTab: $selectedTab)
                 }
 
                 Divider()
@@ -2298,7 +2298,7 @@ struct ChordExplorerView: View {
                         ForEach(types.indices, id: \.self) { typeIndex in
                             NavigationLink {
                                 PianoLessonView(lesson: dictionaryLesson(root: rootIndex, type: typeIndex),
-                                                selectedTab: selectedTab)
+                                                selectedTab: $selectedTab)
                             } label: {
                                 HStack {
                                     Text(symbol(root: rootIndex, type: typeIndex))
