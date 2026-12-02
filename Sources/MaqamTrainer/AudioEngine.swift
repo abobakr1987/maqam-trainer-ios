@@ -146,7 +146,7 @@ final class AudioEngine: ObservableObject {
             if self.recentSamples.count > 16384 {
                 self.recentSamples.removeFirst(self.recentSamples.count - 16384)
             }
-            if rms > 0.02, self.recentSamples.count >= 8192 {
+            if rms > 0.012, self.recentSamples.count >= 8192 {
                 self.detectedChordClasses = Self.detectChordClasses(
                     samples: self.recentSamples, sampleRate: sampleRate)
             } else if rms <= 0.008 {
@@ -282,6 +282,14 @@ final class AudioEngine: ObservableObject {
             }
         }
 
+        // vDSP_zvmags returns SQUARED magnitudes; convert to true
+        // magnitudes, otherwise a chord note played a little
+        // softer than the others gets squared away below the
+        // acceptance threshold and never registers.
+        var linear = [Float](repeating: 0, count: n / 2)
+        vDSP_vsqrt(magnitudes, 1, &linear, 1, vDSP_Length(n / 2))
+        magnitudes = linear
+
         let binHz = sampleRate / Double(n)
         func probe(_ midi: Int) -> Float {
             let frequency = 440.0 * pow(2.0, Double(midi - 69) / 12.0)
@@ -301,9 +309,9 @@ final class AudioEngine: ObservableObject {
 
         var accepted: Set<Int> = []
         for midi in 45...84 {
-            guard let value = work[midi], value > maxMagnitude * 0.10 else { continue }
+            guard let value = work[midi], value > maxMagnitude * 0.15 else { continue }
             accepted.insert(midi % 12)
-            for (jump, factor) in [(12, Float(0.45)), (19, Float(0.25)), (24, Float(0.15))] {
+            for (jump, factor) in [(12, Float(0.55)), (19, Float(0.35)), (24, Float(0.22)), (28, Float(0.15))] {
                 if let harmonic = work[midi + jump] {
                     work[midi + jump] = harmonic - value * factor
                 }
