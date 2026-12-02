@@ -736,7 +736,7 @@ extension PianoCurriculum {
                     body: """
                     هنا كل الكوردات الشائعة الاستخدام في مكان واحد: ١٦ نوع كورد (كبير، صغير، سبعات بأنواعها، معلّق، منقوص، مزاد، سادس، مضاف التاسعة...) × ١٢ جذرًا = ١٩٢ كوردًا.
 
-                    اختر الجذر والنوع، وشوف الكورد على الكيبورد واسمعه كامل ومفكك. أي كورد يخطر على بالك في أي أغنية هتلاقيه هنا — اتبنى قدامك من قاعدته.
+                    ومرتبين زي ما هتلاقيهم تحت: بالجذر — كل كوردات الـ A تحت بعض (الكبير والصغير والسبعة والخمسة وكل الأنواع)، وبعدين الـ B بنفس الطريقة، وهكذا لحد ما تخلص النغمات كلها. دوس على أي كورد يظهر فوق على الكيبورد ويتسمع، وتقدر تتأكد منه بالمايك على بيانوك.
                     """,
                     kind: .chordExplorer),
             ]),
@@ -1951,7 +1951,7 @@ struct EarNotesView: View {
 /// The full chord dictionary: every common chord type from every
 /// root — 16 types × 12 roots = 192 chords, built from formulas,
 /// shown on the keyboard and playable whole or broken.
-struct ChordExplorerView: View {
+struct ChordExplorerViewLegacy: View {
     @EnvironmentObject private var engine: AudioEngine
     @State private var rootIndex: Int = 7   // C
     @State private var typeIndex: Int = 0   // major
@@ -2194,6 +2194,131 @@ struct ChordMicCheckView: View {
             if listening {
                 engine.stopListening()
                 listening = false
+            }
+        }
+    }
+}
+
+/// The chord dictionary organized by root, the way the learner
+/// asked for it: every chord of A listed together (major, minor,
+/// 7, 5, every type), then every chord of B the same way, and so
+/// on through all twelve roots. Tapping any chord plays it and
+/// shows it on the keyboard above, where the microphone check
+/// applies to it too.
+struct ChordExplorerView: View {
+    @EnvironmentObject private var engine: AudioEngine
+    @State private var selectedRoot: Int = 0   // A
+    @State private var selectedType: Int = 0   // major
+
+    private let roots: [(String, Int)] = [
+        ("A", 57), ("Bb", 58), ("B", 59), ("C", 60), ("Db", 61), ("D", 62),
+        ("Eb", 63), ("E", 64), ("F", 65), ("F#", 66), ("G", 67), ("Ab", 68),
+    ]
+    private let types: [(String, String, [Int])] = [
+        ("كبير", "", [0, 4, 7]),
+        ("صغير", "m", [0, 3, 7]),
+        ("باور (خامسة بس)", "5", [0, 7]),
+        ("معلّق ٢", "sus2", [0, 2, 7]),
+        ("معلّق ٤", "sus4", [0, 5, 7]),
+        ("منقوص", "dim", [0, 3, 6]),
+        ("منقوص سباعي", "dim7", [0, 3, 6, 9]),
+        ("مزاد", "aug", [0, 4, 8]),
+        ("سادس", "6", [0, 4, 7, 9]),
+        ("سادس صغير", "m6", [0, 3, 7, 9]),
+        ("سابعة مسيطرة", "7", [0, 4, 7, 10]),
+        ("سابعة كبيرة", "maj7", [0, 4, 7, 11]),
+        ("سابعة صغيرة", "m7", [0, 3, 7, 10]),
+        ("صغير بسابعة كبيرة", "m(maj7)", [0, 3, 7, 11]),
+        ("نصف منقوص", "m7b5", [0, 3, 6, 10]),
+        ("مضاف التاسعة", "add9", [0, 4, 7, 14]),
+    ]
+
+    private func chordNotes(root: Int, type: Int) -> [Int] {
+        types[type].2.map { roots[root].1 + $0 }
+    }
+
+    private func symbol(root: Int, type: Int) -> String {
+        roots[root].0 + types[type].1
+    }
+
+    private var selectedNotes: [Int] {
+        chordNotes(root: selectedRoot, type: selectedType)
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text(symbol(root: selectedRoot, type: selectedType))
+                .font(.largeTitle)
+                .fontWeight(.bold)
+                .environment(\.layoutDirection, .leftToRight)
+
+            ChromaticKeyboard(highlighted: Set(selectedNotes), low: 53, high: 83) { midi in
+                engine.playTone(frequency: midiFrequency(midi))
+            }
+
+            HStack {
+                Button {
+                    engine.playChord(frequencies: selectedNotes.map { midiFrequency($0) })
+                } label: {
+                    Label("اسمع الكورد", systemImage: "speaker.wave.2.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                Button {
+                    engine.playMidiSequence(selectedNotes + Array(selectedNotes.dropLast().reversed()),
+                                            interval: 0.3)
+                } label: {
+                    Label("اسمعه مفكك", systemImage: "arrow.up.and.down")
+                }
+                .buttonStyle(.bordered)
+            }
+
+            ChordMicCheckView(notes: selectedNotes)
+
+            Divider()
+
+            Text("القاموس كامل — كل كوردات كل جذر تحت بعض")
+                .font(.headline)
+
+            LazyVStack(alignment: .leading, spacing: 16) {
+                ForEach(roots.indices, id: \.self) { rootIndex in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(roots[rootIndex].0)
+                            .font(.title2)
+                            .fontWeight(.bold)
+                            .environment(\.layoutDirection, .leftToRight)
+                        ForEach(types.indices, id: \.self) { typeIndex in
+                            Button {
+                                selectedRoot = rootIndex
+                                selectedType = typeIndex
+                                engine.playChord(frequencies: chordNotes(root: rootIndex, type: typeIndex)
+                                    .map { midiFrequency($0) })
+                            } label: {
+                                HStack {
+                                    Text(symbol(root: rootIndex, type: typeIndex))
+                                        .fontWeight(selectedRoot == rootIndex && selectedType == typeIndex
+                                                    ? .bold : .regular)
+                                        .frame(width: 92, alignment: .leading)
+                                    Text(chordNotes(root: rootIndex, type: typeIndex)
+                                            .map { Maqam.absoluteNoteName(absoluteCents: $0 * 100) }
+                                            .joined(separator: " · "))
+                                        .foregroundColor(.secondary)
+                                        .font(.subheadline)
+                                    Spacer()
+                                    Text(types[typeIndex].0)
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                                .padding(.vertical, 3)
+                                .padding(.horizontal, 4)
+                                .background(selectedRoot == rootIndex && selectedType == typeIndex
+                                            ? Color.orange.opacity(0.18) : Color.clear)
+                                .cornerRadius(6)
+                            }
+                            .buttonStyle(.plain)
+                            .environment(\.layoutDirection, .leftToRight)
+                        }
+                    }
+                }
             }
         }
     }
