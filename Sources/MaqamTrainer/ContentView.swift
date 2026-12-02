@@ -744,7 +744,7 @@ extension PianoCurriculum {
                     body: """
                     هنا كل الكوردات الشائعة الاستخدام في مكان واحد: ١٦ نوع كورد (كبير، صغير، سبعات بأنواعها، معلّق، منقوص، مزاد، سادس، مضاف التاسعة...) × ١٢ جذرًا = ١٩٢ كوردًا.
 
-                    ومرتبين زي ما هتلاقيهم تحت: بالجذر — كل كوردات الـ A تحت بعض (الكبير والصغير والسبعة والخمسة وكل الأنواع)، وبعدين الـ B بنفس الطريقة، وهكذا لحد ما تخلص النغمات كلها. دوس على أي كورد يفتح صفحته لوحده: شكله على الكيبورد، ونغماته، وامتى بنستخدمه، واسمعه كامل ومفكك، واتأكد منه بالمايك على بيانوك.
+                    ومرتبين زي ما هتلاقيهم تحت: بالجذر — كل كوردات الـ A تحت بعض (الكبير والصغير والسبعة والخمسة وكل الأنواع)، وبعدين الـ B بنفس الطريقة، وهكذا لحد ما تخلص النغمات كلها. دوس على أي كورد يفتح كدرس كامل بنفس تصميم درس كورد C الكبير اللي فوق: شرحه ونغماته وامتى بنستخدمه، وشكله على الكيبورد، واسمعه كامل ومفكك، واتأكد منه بالمايك على بيانوك.
                     """,
                     kind: .chordExplorer),
             ]),
@@ -1204,7 +1204,7 @@ struct PianoLessonView: View {
                 case .earNotes:
                     EarNotesView()
                 case .chordExplorer:
-                    ChordExplorerView()
+                    ChordExplorerView(selectedTab: selectedTab)
                 }
 
                 Divider()
@@ -2223,11 +2223,12 @@ struct ChordMicCheckView: View {
 /// The chord dictionary organized by root, the way the learner
 /// asked for it: every chord of A listed together (major, minor,
 /// 7, 5, every type), then every chord of B the same way, and so
-/// on through all twelve roots. Every chord opens its OWN page
-/// (ChordDetailView) with its shape on the keyboard, its sound
-/// and its microphone check — each chord by itself, not a bare
-/// list of letters.
+/// on through all twelve roots. Every chord opens as a full
+/// PianoLessonView lesson — the exact same design as the stage
+/// chords lessons (the C major lesson and its siblings): body
+/// text, keyboard, hear-it buttons and the microphone check.
 struct ChordExplorerView: View {
+    @Binding var selectedTab: AppTab
 
     private let roots: [(String, Int)] = [
         ("A", 57), ("Bb", 58), ("B", 59), ("C", 60), ("Db", 61), ("D", 62),
@@ -2260,9 +2261,29 @@ struct ChordExplorerView: View {
         roots[root].0 + types[type].1
     }
 
+    /// Builds the full lesson for one dictionary chord, in the
+    /// same shape as the hand-written chord lessons of stage 3.
+    private func dictionaryLesson(root: Int, type: Int) -> PianoLesson {
+        let notes = chordNotes(root: root, type: type)
+        let names = notes.map { Maqam.absoluteNoteName(absoluteCents: $0 * 100) }
+        return PianoLesson(
+            id: "dict-\(root)-\(type)",
+            title: "كورد \(symbol(root: root, type: type)) — \(types[type].0)",
+            body: """
+            نغمات الكورد: \(names.joined(separator: " و")) — شوفهم منوّرين على الكيبورد تحت، ودوس على أي نغمة لو عايز تسمعها لوحدها.
+
+            جرّب الزرارين: «اسمع الكورد» (النغمات مع بعض) و«اسمعه مفكك» (واحدة ورا التانية — وده اسمه أرابيج).
+
+            امتى بنستخدمه: \(types[type].3)
+
+            وتحت هتلاقي فحص المايك: اعزف الكورد ده على بيانوك الحقيقي — مفكك أو كامل — وهو يعلّم على نغماته لحد ما يكمل.
+            """,
+            kind: .chord(notes: notes))
+    }
+
     var body: some View {
         VStack(spacing: 12) {
-            Text("كل كوردات كل جذر تحت بعض — ودوس على أي كورد يفتح صفحته لوحده: شكله على الكيبورد، واسمعه، واتأكد منه بالمايك.")
+            Text("كل كوردات كل جذر تحت بعض — ودوس على أي كورد يفتح كدرس كامل بنفس تصميم دروس الكوردات اللي فوق: شرحه، وشكله على الكيبورد، وسماعه، وفحص المايك بتاعه.")
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
@@ -2276,11 +2297,8 @@ struct ChordExplorerView: View {
                             .environment(\.layoutDirection, .leftToRight)
                         ForEach(types.indices, id: \.self) { typeIndex in
                             NavigationLink {
-                                ChordDetailView(
-                                    symbol: symbol(root: rootIndex, type: typeIndex),
-                                    typeName: types[typeIndex].0,
-                                    notes: chordNotes(root: rootIndex, type: typeIndex),
-                                    usage: types[typeIndex].3)
+                                PianoLessonView(lesson: dictionaryLesson(root: rootIndex, type: typeIndex),
+                                                selectedTab: selectedTab)
                             } label: {
                                 HStack {
                                     Text(symbol(root: rootIndex, type: typeIndex))
@@ -2310,67 +2328,5 @@ struct ChordExplorerView: View {
                 }
             }
         }
-    }
-}
-
-/// One chord on its own page — the way the learner asked for
-/// the dictionary to work: the chord by itself, its shape lit
-/// on the keyboard, its notes, when it is used, buttons to hear
-/// it whole and broken, and the microphone check for this
-/// chord alone on his real piano.
-struct ChordDetailView: View {
-    let symbol: String
-    let typeName: String
-    let notes: [Int]
-    let usage: String
-    @EnvironmentObject private var engine: AudioEngine
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 14) {
-                Text(symbol)
-                    .font(.system(size: 44, weight: .bold))
-                    .environment(\.layoutDirection, .leftToRight)
-
-                Text(typeName)
-                    .font(.headline)
-                    .foregroundColor(.secondary)
-
-                Text(notes.map { Maqam.absoluteNoteName(absoluteCents: $0 * 100) }
-                        .joined(separator: " · "))
-                    .font(.title3)
-                    .environment(\.layoutDirection, .leftToRight)
-
-                Text("امتى بنستخدمه: " + usage)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-
-                ChromaticKeyboard(highlighted: Set(notes), low: 53, high: 83) { midi in
-                    engine.playTone(frequency: midiFrequency(midi))
-                }
-
-                HStack {
-                    Button {
-                        engine.playChord(frequencies: notes.map { midiFrequency($0) })
-                    } label: {
-                        Label("اسمع الكورد", systemImage: "speaker.wave.2.fill")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    Button {
-                        engine.playMidiSequence(notes + Array(notes.dropLast().reversed()),
-                                                interval: 0.35)
-                    } label: {
-                        Label("اسمعه مفكك", systemImage: "arrow.up.and.down")
-                    }
-                    .buttonStyle(.bordered)
-                }
-
-                ChordMicCheckView(notes: notes)
-            }
-            .padding()
-        }
-        .navigationTitle(symbol)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
