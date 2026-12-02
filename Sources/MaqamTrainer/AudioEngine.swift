@@ -286,9 +286,7 @@ final class AudioEngine: ObservableObject {
         // magnitudes, otherwise a chord note played a little
         // softer than the others gets squared away below the
         // acceptance threshold and never registers.
-        var linear = [Float](repeating: 0, count: n / 2)
-        vDSP_vsqrt(magnitudes, 1, &linear, 1, vDSP_Length(n / 2))
-        magnitudes = linear
+        magnitudes = magnitudes.map { sqrtf($0) }
 
         let binHz = sampleRate / Double(n)
         func probe(_ midi: Int) -> Float {
