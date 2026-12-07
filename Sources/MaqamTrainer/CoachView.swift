@@ -139,6 +139,14 @@ struct CoachView: View {
                 // Vocal Trainer (guided exercises, hold meter, drone,
                 // range finder) — shares this coach's microphone session.
                 VocalTrainerView()
+
+                Divider()
+                    .padding(.top, 8)
+
+                // Ear training: hear a maqam's scale and identify it —
+                // the recognition training Oriental Music Academy was
+                // bought for, built natively with this app's own sounds.
+                EarQuizView()
             }
             .padding()
         }
@@ -967,6 +975,205 @@ private struct VocalTrainerView: View {
             rangeCandidate = nil
             rangeCandidateSince = nil
             rangeStatus = "اتقاس مداك — دوس «من الأول» لو عايز تعيد القياس"
+        }
+    }
+}
+
+// MARK: - Ear training: identify the maqam by ear
+
+/// «ده مقام إيه؟» — hear a maqam's scale and pick which maqam it is.
+/// Two sound sources: the piano (all 9 maqams) or the student's own
+/// recorded voice scales (the maqams whose recordings are bundled).
+/// Distractors come from the most confusable maqams first (same tonic,
+/// closest lower jins), the number of options grows with the streak,
+/// and wrong answers are remembered so the most-confused pair is
+/// shown back to the student.
+private struct EarQuizView: View {
+    @EnvironmentObject private var engine: AudioEngine
+    @StateObject private var player = TeacherPlayer()
+    private let library = TeacherAudioLibrary()
+
+    @State private var useVoice = false
+    @State private var started = false
+    @State private var current: Maqam?
+    @State private var options: [Maqam] = []
+    @State private var picked: Maqam?
+    @State private var answered = 0
+    @State private var correctCount = 0
+    @State private var streak = 0
+    @State private var confusions: [String: Int] =
+        UserDefaults.standard.dictionary(forKey: "earquiz.confusions.v1") as? [String: Int] ?? [:]
+
+    /// Maqams whose sung scale recording is bundled (voice source pool).
+    private var voicePool: [Maqam] {
+        Maqam.all.filter { library.hasAudio(forMaqamID: $0.id, kind: .scale) }
+    }
+
+    private var pool: [Maqam] { useVoice ? voicePool : Maqam.all }
+
+    /// Hand-ordered most-confusable partners per maqam.
+    private static let confusables: [String: [String]] = [
+        "rast": ["ajam", "nahawand", "hijazkar"],
+        "bayati": ["kurd", "saba", "sikah"],
+        "hijaz": ["hijazkar", "kurd", "saba"],
+        "nahawand": ["rast", "kurd", "ajam"],
+        "kurd": ["bayati", "saba", "nahawand"],
+        "saba": ["bayati", "kurd", "sikah"],
+        "sikah": ["bayati", "rast", "saba"],
+        "ajam": ["rast", "nahawand", "hijazkar"],
+        "hijazkar": ["hijaz", "rast", "nahawand"]
+    ]
+
+    private var optionCount: Int {
+        if streak >= 6 { return 4 }
+        if streak >= 3 { return 3 }
+        return 2
+    }
+
+    private var topConfusionText: String? {
+        guard let best = confusions.max(by: { $0.value < $1.value }),
+              best.value > 0 else { return nil }
+        let parts = best.key.split(separator: ">")
+        guard parts.count == 2,
+              let a = Maqam.all.first(where: { $0.id == String(parts[0]) }),
+              let b = Maqam.all.first(where: { $0.id == String(parts[1]) })
+        else { return nil }
+        return "أكتر لخبطة عندك: \(a.nameArabic) × \(b.nameArabic) (\(best.value) مرة)"
+    }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Text("🎧 اختبر ودنك — ده مقام إيه؟")
+                .font(.title3).bold()
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text("اسمع السلّم وخمّن المقام. نفس تدريب التعرّف اللي كنت بتدوّر عليه — هنا في أبّك، بصوت البيانو أو بصوتك انت.")
+                .font(.callout)
+                .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Picker("الصوت", selection: $useVoice) {
+                Text("بيانو").tag(false)
+                Text("بصوتي").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .onChange(of: useVoice) { _ in
+                player.stop()
+                if started { nextQuestion() }
+            }
+
+            if !started {
+                Button("▶ ابدأ الاختبار") {
+                    started = true
+                    nextQuestion()
+                }
+                .buttonStyle(.borderedProminent)
+            } else if let current = current {
+                HStack(spacing: 12) {
+                    Button("🔊 اسمع السلّم") { playCurrent() }
+                        .buttonStyle(.borderedProminent)
+                    Text("النتيجة: \(correctCount)/\(answered)")
+                        .font(.subheadline).bold()
+                    if streak >= 2 {
+                        Text("🔥 \(streak) صح ورا بعض")
+                            .font(.subheadline)
+                            .foregroundColor(.orange)
+                    }
+                }
+
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                    ForEach(options) { option in
+                        Button(option.nameArabic) { pick(option) }
+                            .buttonStyle(.bordered)
+                            .tint(tint(for: option))
+                            .disabled(picked != nil)
+                    }
+                }
+
+                if let picked = picked {
+                    if picked == current {
+                        Text("✅ صح — ده \(current.nameArabic)")
+                            .font(.headline)
+                            .foregroundColor(.green)
+                    } else {
+                        Text("❌ دي كانت \(current.nameArabic) — وانت اخترت \(picked.nameArabic)")
+                            .font(.headline)
+                            .foregroundColor(.red)
+                    }
+                    Text(current.comment)
+                        .font(.callout)
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                    Button("السؤال اللي بعده ⏭") { nextQuestion() }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+
+            if let top = topConfusionText {
+                Text(top)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+        }
+        .padding()
+        .background(Color.gray.opacity(0.08))
+        .cornerRadius(16)
+        .onDisappear { player.stop() }
+    }
+
+    private func tint(for option: Maqam) -> Color {
+        guard let picked = picked, let current = current else { return .accentColor }
+        if option == current { return .green }
+        if option == picked { return .red }
+        return .accentColor
+    }
+
+    private func playCurrent() {
+        guard let current = current else { return }
+        if useVoice, let url = library.url(forMaqamID: current.id, kind: .scale) {
+            player.play(url: url, kind: .scale)
+        } else {
+            engine.playScale(of: current)
+        }
+    }
+
+    private func nextQuestion() {
+        picked = nil
+        let candidates = pool
+        guard !candidates.isEmpty else { return }
+        var next = candidates.randomElement()!
+        if candidates.count > 1 {
+            while next == current { next = candidates.randomElement()! }
+        }
+        current = next
+        let wanted = min(optionCount, candidates.count)
+        var distractors: [Maqam] = []
+        for id in Self.confusables[next.id] ?? [] {
+            if distractors.count >= wanted - 1 { break }
+            if let m = candidates.first(where: { $0.id == id }) {
+                distractors.append(m)
+            }
+        }
+        let rest = candidates.filter { $0 != next && !distractors.contains($0) }.shuffled()
+        for m in rest {
+            if distractors.count >= wanted - 1 { break }
+            distractors.append(m)
+        }
+        options = ([next] + distractors).shuffled()
+        playCurrent()
+    }
+
+    private func pick(_ option: Maqam) {
+        guard picked == nil, let current = current else { return }
+        picked = option
+        answered += 1
+        if option == current {
+            correctCount += 1
+            streak += 1
+        } else {
+            streak = 0
+            let key = "\(current.id)>\(option.id)"
+            confusions[key, default: 0] += 1
+            UserDefaults.standard.set(confusions, forKey: "earquiz.confusions.v1")
         }
     }
 }
